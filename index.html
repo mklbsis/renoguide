@@ -276,6 +276,74 @@ a.zones.includes('Porte')?{t:'Isoler la porte de garage',d:'Nettoyer l\'intérie
 ].filter(Boolean)
 };
 }},
+
+{id:'mur',icon:'🧱',name:'Monter un mur',desc:'Parpaing, brique ou béton cellulaire',
+questions:[
+{id:'materiau',label:'Matériau',type:'choice',options:['Parpaing (agglo)','Brique','Béton cellulaire']},
+{id:'longueur',label:'Longueur du mur (m)',type:'number',placeholder:'Ex : 4'},
+{id:'hauteur',label:'Hauteur du mur (m)',type:'number',placeholder:'Ex : 2.5'},
+{id:'type',label:'Type de mur',type:'choice',options:['Cloison intérieure','Mur porteur','Mur extérieur / Clôture']},
+{id:'ouvertures',label:'Ouvertures (porte, fenêtre) ?',type:'choice',options:['Aucune','1 porte','1 fenêtre','Porte + fenêtre']},
+{id:'level',label:'Ton niveau',type:'choice',options:['Débutant','Intermédiaire','Expérimenté']},
+],
+generate:(a)=>{
+const L=parseFloat(a.longueur)||4;const H=parseFloat(a.hauteur)||2.5;
+const surface=L*H;
+const isParp=a.materiau==='Parpaing (agglo)';const isBrique=a.materiau==='Brique';
+const isBeton=a.materiau==='Béton cellulaire';
+const isPorteur=a.type==='Mur porteur';const isExt=a.type==='Mur extérieur / Clôture';
+const nbBlocs=isParp?Math.ceil(surface*10):isBrique?Math.ceil(surface*16):Math.ceil(surface*8);
+const mortier=isParp||isBrique?Math.ceil(surface*0.05*1500):0;
+const colle=isBeton?Math.ceil(surface*3):0;
+const hasPorte=a.ouvertures.includes('porte');const hasFenetre=a.ouvertures.includes('fenêtre');
+return{
+tools:['Mètre ruban','Crayon','Niveau à bulle (1m)','Niveau laser','Fil à plomb','Cordeau',
+'Règle de maçon (2m)','Équerre',
+isParp||isBrique?'Bétonnière ou bac à gâcher':null,
+isParp||isBrique?'Truelle':'Peigne cranté',
+isParp||isBrique?'Taloche':null,
+'Massette','Burin ou ciseau de maçon',isBeton?'Scie à béton cellulaire':null,
+isBeton?'Maillet en caoutchouc':null,
+isParp?'Meuleuse avec disque diamant':null,
+'Seau','Brouette','Pelle','Genouillères',
+hasPorte||hasFenetre?'Linteau préfabriqué ou IPN':null,
+hasPorte||hasFenetre?'Étais':null,
+].filter(Boolean),
+materials:[
+{n:isParp?'Parpaings 20×20×50':isBrique?'Briques 20×10×50':'Blocs béton cellulaire 20×25×62.5',
+q:`${nbBlocs} unités`,note:`~${isParp?10:isBrique?16:8} unités/m² + 5% casse`},
+isParp||isBrique?{n:'Ciment',q:`${Math.ceil(mortier/35)} sacs de 35kg`,note:'Dosage mortier : 1 volume ciment / 3 sable'}:null,
+isParp||isBrique?{n:'Sable 0/4',q:`${Math.ceil(mortier/1500*3*1500/1000)} tonnes`,note:'Sable de rivière lavé'}:null,
+isBeton?{n:'Colle béton cellulaire',q:`${Math.ceil(colle/25)} sacs de 25kg`,note:'~3kg/m²'}:null,
+isPorteur||isExt?{n:'Ferraille / Chaînage',q:`${Math.ceil(L*2+H*2)} ml`,note:'Chaînage horizontal + vertical aux angles'}:null,
+isPorteur||isExt?{n:'Béton pour chaînage',q:`${Math.ceil((L+H*2)*0.04)} m³`,note:'Ou sacs de béton prêt à l\'emploi'}:null,
+{n:'Fers de liaison / Équerres',q:'Selon angles et jonctions',note:'Pour lier au mur existant'},
+hasPorte||hasFenetre?{n:'Linteau préfabriqué',q:`${hasPorte&&hasFenetre?2:1}`,note:'Largeur ouverture + 20cm de chaque côté'}:null,
+{n:'Film polyane',q:'1 rouleau',note:'Protection sol'},
+isExt?{n:'Hydrofuge',q:'1 bidon',note:'Pour le mortier ou en traitement final'}:null,
+].filter(Boolean),
+steps:[
+{t:'Tracer l\'implantation',d:'Reporter l\'emplacement du mur au sol avec le cordeau. Vérifier l\'équerrage par rapport aux murs existants (méthode 3-4-5). Reporter au plafond et murs latéraux au niveau laser.',tip:'La méthode 3-4-5 : mesurer 3m sur un axe, 4m sur l\'autre, la diagonale doit faire 5m si c\'est à angle droit.'},
+isPorteur||isExt?{t:'Préparer la fondation / semelle',d:'Creuser une tranchée de fondation (profondeur 40-60cm, largeur = épaisseur du mur + 10cm de chaque côté). Couler une semelle en béton armé. Laisser sécher 48h minimum.',tip:'La profondeur de fondation dépend du sol et de la région (hors gel). Se renseigner en mairie.'}:null,
+{t:'Préparer le mortier'+(isBeton?' / la colle':''),d:isBeton?
+'Mélanger la colle selon les instructions du fabricant. Consistance crémeuse. Préparer par petites quantités (15-20 min d\'utilisation).':
+'Doser 1 volume de ciment pour 3 de sable. Ajouter l\'eau progressivement. Le mortier doit tenir sur la truelle sans couler. Préparer par gâchées utilisables en 30-45 min.',
+tip:isBeton?'La colle se pose au peigne cranté, pas à la truelle. Couche fine de 2-3mm.':'Mortier trop liquide = mur qui bouge. Trop sec = pas d\'adhérence. La bonne consistance est ferme mais malléable.'},
+{t:'Poser la première rangée',d:'C\'est la rangée la plus importante. Étaler un lit de mortier'+(isBeton?' ou colle':'')+' de 2cm sur la semelle/sol. Poser le premier bloc d\'angle, vérifier le niveau dans les 2 sens. Tendre le cordeau entre les deux angles. Poser les blocs un à un en vérifiant l\'alignement et le niveau à chaque bloc.',
+tip:'Prends ton temps sur cette rangée. Si elle n\'est pas droite et de niveau, tout le mur sera faux. Vérifier toutes les 2-3 blocs.'},
+{t:'Monter rangée par rangée',d:'Décaler les joints d\'une demi-longueur de bloc à chaque rangée (pose en quinconce). Tendre le cordeau à chaque nouvelle rangée. Garnir les joints verticaux de mortier'+(isBeton?'/colle':'')+'. Vérifier le niveau et l\'aplomb régulièrement au fil à plomb.',
+tip:'Le joint horizontal fait 1-1.5cm en parpaing/brique'+(isBeton?', 2-3mm en béton cellulaire':'')+'. Excès de mortier = retirer à la truelle avant séchage.'},
+hasPorte||hasFenetre?{t:'Préparer les ouvertures',d:'Arrêter la maçonnerie à l\'emplacement des ouvertures. Monter les tableaux (côtés). Poser les étais de part et d\'autre. Poser le linteau préfabriqué en le scellant au mortier avec un appui de 20cm minimum de chaque côté.',
+tip:'Ne JAMAIS retirer les étais avant séchage complet (7 jours minimum). Le linteau doit être parfaitement de niveau.'}:null,
+isPorteur||isExt?{t:'Réaliser les chaînages',d:'Poser les blocs en U (ou coffrer) pour le chaînage horizontal en haut du mur. Placer les fers de chaînage. Couler le béton. Pour les angles : chaînage vertical avec fers et blocs d\'angle.',
+tip:'Le chaînage lie le mur et répartit les charges. Obligatoire en construction réglementaire.'}:null,
+{t:'Jointoiement et finition',d:'Vérifier tous les joints. Regarnir les joints creux au fer à joint ou à la truelle. Brosser le mur pour retirer les bavures de mortier. Laisser sécher 48h minimum avant tout enduit.',
+tip:'Un bon jointoiement garantit l\'étanchéité à l\'air et la solidité. Ne pas négliger cette étape.'},
+{t:'Traitement final',d:(isExt?'Appliquer un enduit extérieur ou un crépi. ':'')+'Nettoyer le chantier, retirer les protections. Le mur est prêt pour l\'enduit, le placo ou la peinture selon la finition souhaitée.',
+tip:isExt?'Attendre 28 jours (séchage complet du mortier) avant d\'enduire un mur extérieur.':'Attendre minimum 1 semaine de séchage avant de poser du placo ou enduire.'},
+].filter(Boolean)
+};
+}},
 ];
 
 // ── STATE ──
