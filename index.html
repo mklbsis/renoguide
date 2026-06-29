@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RénoGuide">
+<meta name="theme-color" content="#b45309">
+<title>RénoGuide — Guide rénovation</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔨</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,system-ui,sans-serif;background:#fef7ed;color:#1a1f36;min-height:100dvh}
+#root{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.hd{background:#b45309;color:#fff;padding:20px 20px 16px;border-radius:0 0 20px 20px}
+.hd h1{font-size:22px;font-weight:700}
+.hd-s{font-size:13px;color:rgba(255,255,255,.6);margin-top:4px}
+.ct{flex:1;padding:16px 16px 40px}
+.cd{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid #e5e5e0}
+.fi{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #e5e5e0;background:#f5f5f2;font-size:16px;font-family:inherit;outline:none}
+.fi:focus{border-color:#b45309}
+.lb{font-size:13px;font-weight:600;color:#6b7280;display:block;margin-bottom:6px}
+.btn{width:100%;padding:14px;border-radius:12px;border:none;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;background:#b45309;color:#fff}
+.btn:disabled{opacity:.4}
+.btn-o{background:transparent;color:#b45309;border:2px solid #b45309}
+.btn-s{width:auto;padding:10px 16px;font-size:14px}
+.chip{padding:10px 16px;border-radius:12px;border:2px solid #e5e5e0;background:#fff;font-size:14px;cursor:pointer;text-align:center;font-weight:500}
+.chip.on{border-color:#b45309;background:#fef3c7;color:#b45309;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.task-btn{padding:16px;border-radius:14px;border:2px solid #e5e5e0;background:#fff;cursor:pointer;display:flex;align-items:center;gap:12px;margin-bottom:10px;width:100%}
+.task-btn:active,.task-btn.on{border-color:#b45309;background:#fef3c7}
+.task-icon{font-size:28px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:#fef3c7;border-radius:12px}
+.task-name{font-size:15px;font-weight:700}
+.task-desc{font-size:12px;color:#6b7280;margin-top:2px}
+.step{padding:14px 0;border-bottom:1px solid #f0f0ed}
+.step-num{width:28px;height:28px;border-radius:14px;background:#b45309;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-num.done{background:#059669}
+.step-title{font-weight:700;font-size:15px}
+.step-detail{font-size:14px;color:#4b5563;margin-top:4px;line-height:1.5}
+.step-tip{font-size:13px;color:#b45309;margin-top:6px;padding:8px 10px;background:#fef3c7;border-radius:8px}
+.tool-item,.mat-item{padding:8px 0;border-bottom:1px solid #f0f0ed;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.mat-qty{font-weight:700;color:#b45309}
+.cb{width:20px;height:20px;accent-color:#b45309;flex-shrink:0}
+.section-h{font-size:14px;font-weight:700;color:#b45309;text-transform:uppercase;letter-spacing:.5px;padding:14px 0 8px}
+.tab-row{display:flex;gap:6px;margin-bottom:14px}
+.tab-btn{flex:1;padding:10px;border-radius:12px;border:none;font-size:13px;font-weight:500;cursor:pointer;background:#e5e5e0;color:#6b7280;text-align:center}
+.tab-btn.on{background:#b45309;color:#fff;font-weight:700}
+.warn{padding:10px 12px;background:#fef2f2;border-radius:10px;font-size:13px;color:#dc2626;margin-bottom:12px;border-left:3px solid #dc2626}
+.info{padding:10px 12px;background:#eff6ff;border-radius:10px;font-size:13px;color:#1d4ed8;margin-bottom:12px;border-left:3px solid #1d4ed8}
+.reset{background:rgba(255,255,255,.12);border:none;border-radius:8px;padding:8px;cursor:pointer;color:rgba(255,255,255,.7)}
+.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}
+.back-btn{background:none;border:none;color:#b45309;font-size:14px;font-weight:600;cursor:pointer;padding:0;margin-bottom:16px;font-family:inherit}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const uid=()=>Math.random().toString(36).slice(2,8);
+const K='renoguide-data';
+
+// ── DATABASE ──
+const TASKS=[
+{id:'parquet',icon:'🪵',name:'Pose de parquet',desc:'Flottant, collé ou clipé',
+questions:[
+{id:'type',label:'Type de pose',type:'choice',options:['Flottant (clipé)','Collé']},
+{id:'surface',label:'Surface à couvrir (m²)',type:'number',placeholder:'Ex : 20'},
+{id:'room',label:'Type de pièce',type:'choice',options:['Salon / Chambre','Cuisine','Couloir','Pièce humide']},
+{id:'support',label:'Support existant',type:'choice',options:['Chape béton','Ancien carrelage','Ancien parquet','Plancher bois']},
+{id:'level',label:'Ton niveau',type:'choice',options:['Débutant','Intermédiaire','Expérimenté']},
+],
+generate:(a)=>{
+const s=parseFloat(a.surface)||20;const isColle=a.type==='Collé';
+const lames=Math.ceil(s*1.1);
+return{
+tools:[
+'Mètre ruban','Crayon','Équerre','Niveau à bulle','Scie sauteuse ou scie à onglet',
+'Maillet en caoutchouc','Cales de dilatation (10mm)','Tire-lame','Bloc de frappe',
+isColle?'Spatule crantée':null,'Genouillères','Cutter','Aspirateur',
+].filter(Boolean),
+materials:[
+{n:`Lames de parquet`,q:`${lames} m² (inclus 10% de marge)`,note:'Prévoir le même lot pour la teinte'},
+isColle?{n:'Colle parquet',q:`${Math.ceil(s/5)} kg`,note:'Environ 1kg/m²'}:null,
+{n:'Sous-couche isolante',q:`${Math.ceil(s)} m²`,note:isColle?'Non nécessaire si collé':'Rouleau mousse ou fibre'},
+{n:'Barre de seuil',q:'1 à 2',note:'Pour les passages de porte'},
+{n:'Plinthes',q:`${Math.ceil(Math.sqrt(s)*4)} ml`,note:'Périmètre approximatif de la pièce'},
+{n:'Film polyane',q:`${Math.ceil(s)} m²`,note:'Pare-vapeur obligatoire sur chape béton'},
+].filter(Boolean),
+steps:[
+{t:'Préparer le support',d:'Le sol doit être propre, sec, plan (tolérance 3mm sous règle de 2m). Si ancien carrelage : vérifier qu\'il est bien collé, ragréer si nécessaire. Aspirer soigneusement.',tip:'Laisse les paquets de parquet 48h dans la pièce avant la pose pour acclimatation.'},
+{t:'Poser le film polyane',d:'Dérouler le film pare-vapeur sur toute la surface. Faire remonter de 5cm sur les murs. Les lés doivent se chevaucher de 20cm minimum et être scotchés.',tip:'Obligatoire sur chape béton ou sol chauffant, facultatif sur plancher bois.'},
+isColle?null:{t:'Poser la sous-couche',d:'Dérouler la sous-couche isolante bord à bord (sans chevauchement). Scotcher les jonctions avec du ruban adhésif.',tip:'La sous-couche améliore le confort acoustique et thermique.'},
+{t:'Prendre les mesures et planifier',d:'Mesurer la pièce. Calculer le nombre de rangées. Si la dernière rangée fait moins de 5cm, il faudra recouper la première. Commencer le long du mur le plus long et le plus droit.',tip:'Trace une ligne de départ au cordeau pour garantir l\'alignement.'},
+{t:'Poser les cales de dilatation',d:'Placer des cales de 10mm entre le mur et les premières lames sur tout le périmètre. Le parquet travaille avec l\'humidité, ce joint est indispensable.',tip:'Ne jamais coller le parquet aux murs, même avec de la colle.'},
+{t:'Poser la première rangée',d:'Clipser ou coller les lames de la première rangée, languette vers le mur. Emboîter les lames en bout. Couper la dernière lame à la longueur voulue avec la scie.',tip:'Le chute de la dernière lame démarre la rangée suivante si elle fait plus de 30cm.'},
+{t:'Continuer rangée par rangée',d:'Décaler les joints d\'au moins 30cm entre deux rangées (pose en quinconce). '+(isColle?'Appliquer la colle à la spatule crantée au fur et à mesure, par zone de 1-2m².':'Clipser en inclinant la lame à 20-30° puis en rabattant. Taper légèrement au maillet via le bloc de frappe.')+' Vérifier l\'alignement régulièrement.',tip:'Travaille toujours de gauche à droite pour les droitiers.'},
+{t:'Poser la dernière rangée',d:'Mesurer la largeur nécessaire. Tracer et découper les lames à la bonne largeur. Utiliser le tire-lame pour emboîter la dernière rangée contre le mur.',tip:'Minimum 5cm de largeur pour la dernière rangée pour un rendu esthétique.'},
+{t:'Retirer les cales et finitions',d:'Retirer toutes les cales de dilatation. Poser les plinthes (clouées ou collées) pour masquer le joint de dilatation. Poser les barres de seuil aux passages de porte.',tip:'Les plinthes ne doivent PAS toucher le parquet : laisse 1mm de jeu.'},
+{t:'Nettoyage final',d:'Aspirer les résidus de coupe. Premier nettoyage avec un chiffon légèrement humide. Ne pas utiliser de serpillère très mouillée.',tip:'Attends 24h avant de poser les meubles lourds (48h si collé).'},
+].filter(Boolean)
+};
+}},
+
+{id:'carrelage',icon:'🔲',name:'Pose de carrelage',desc:'Sol ou mur, toutes pièces',
+questions:[
+{id:'zone',label:'Où poser ?',type:'choice',options:['Sol','Mur','Sol + Mur']},
+{id:'surface',label:'Surface à couvrir (m²)',type:'number',placeholder:'Ex : 15'},
+{id:'format',label:'Format des carreaux',type:'choice',options:['Petit (≤30cm)','Moyen (30-60cm)','Grand (≥60cm)']},
+{id:'room',label:'Type de pièce',type:'choice',options:['Salle de bain','Cuisine','Entrée / Couloir','Terrasse']},
+{id:'level',label:'Ton niveau',type:'choice',options:['Débutant','Intermédiaire','Expérimenté']},
+],
+generate:(a)=>{
+const s=parseFloat(a.surface)||15;const isMur=a.zone!=='Sol';const isSol=a.zone!=='Mur';
+const carreaux=Math.ceil(s*1.12);
+return{
+tools:['Mètre ruban','Crayon','Niveau à bulle','Règle de maçon (2m)','Coupe-carreaux manuel ou électrique',
+'Meuleuse avec disque diamant','Spatule crantée (peigne à colle)','Maillet en caoutchouc','Croisillons',
+'Bac à gâcher','Malaxeur ou perceuse avec fouet','Raclette à joints','Éponge','Genouillères',
+isMur?'Ventouses de manipulation':null,'Seau','Niveau laser (recommandé)'].filter(Boolean),
+materials:[
+{n:'Carreaux',q:`${carreaux} m² (marge 10-12%)`,note:'Même lot impératif'},
+{n:'Colle à carrelage',q:`${Math.ceil(s*5)} kg`,note:'~5kg/m² en simple encollage, ×2 si double'},
+{n:'Croisillons',q:'2 à 3 sachets',note:'2mm pour joints fins, 3-5mm pour rustique'},
+{n:'Joint (mortier)',q:`${Math.ceil(s*0.5)} kg`,note:'Couleur au choix, hydrofuge si pièce humide'},
+{n:'Primaire d\'accrochage',q:`${Math.ceil(s/5)} L`,note:'Si support poreux ou douteux'},
+a.room==='Salle de bain'||a.room==='Terrasse'?{n:'Étanchéité (SPEC)',q:`${Math.ceil(s)} m²`,note:'Obligatoire en douche et terrasse'}:null,
+isSol?{n:'Ragréage autolissant',q:`${Math.ceil(s*1.5)} kg`,note:'Si sol pas parfaitement plan'}:null,
+].filter(Boolean),
+steps:[
+{t:'Préparer le support',d:'Le support doit être propre, sec, solide et plan. Sur sol : ragréer si nécessaire (tolérance 3mm/2m). Sur mur : gratter les parties friables, dépoussiérer.',tip:'Appliquer un primaire d\'accrochage sur support poreux (plâtre, béton cellulaire). Temps de séchage 2-4h.'},
+a.room==='Salle de bain'?{t:'Appliquer l\'étanchéité',d:'Appliquer le système d\'étanchéité (SPEC/SEL) en 2 couches croisées sur les zones exposées à l\'eau. Bien traiter les angles avec les bandes d\'étanchéité.',tip:'Laisser sécher 24h entre les couches. Zone de douche : étanchéité obligatoire jusqu\'à 2m de haut.'}:null,
+{t:'Tracer le calepinage',d:'Tracer les axes de la pièce. Faire un essai à blanc (poser les carreaux au sol sans colle) pour visualiser les coupes. Objectif : éviter les coupes de moins de 5cm en périphérie et centrer le motif.',tip:'Commence toujours par le centre ou par l\'axe le plus visible. Les coupes se cachent sous les meubles ou dans les coins.'},
+{t:'Préparer la colle',d:'Verser l\'eau dans le bac puis la poudre. Mélanger au malaxeur jusqu\'à consistance pâteuse homogène. Laisser reposer 5 min puis re-mélanger.',tip:'Ne prépare que la quantité utilisable en 30-40 min. Au-delà la colle durcit.'},
+{t:'Encoller et poser',d:(a.format==='Grand (≥60cm)'?'Double encollage obligatoire : colle sur le sol ET au dos du carreau. ':'')+'Étaler la colle avec le peigne cranté à 45° sur environ 1m². Poser le carreau, appuyer fermement, ajuster au maillet. Placer les croisillons.',tip:'Vérifier le niveau après chaque carreau. Retirer la colle qui remonte dans les joints immédiatement.'},
+{t:'Faire les coupes',d:'Mesurer précisément. Coupes droites au coupe-carreaux. Coupes en L ou arrondies à la meuleuse avec disque diamant. Porter lunettes et gants.',tip:'Trace au crayon gras, coupe toujours sur la face émaillée. Prévois 5-10% de casse sur les coupes.'},
+{t:'Laisser sécher',d:'Ne pas marcher sur le carrelage pendant 24h minimum (48h idéal). Ne pas mouiller.',tip:'Température idéale 15-25°C. En dessous de 5°C la colle ne prend pas.'},
+{t:'Réaliser les joints',d:'Retirer les croisillons. Préparer le mortier à joints. Appliquer en diagonale avec la raclette en remplissant bien les joints. Nettoyer l\'excédent à l\'éponge humide avant séchage.',tip:'Travaille par zones de 2-3m². Essore bien l\'éponge pour ne pas creuser les joints. Deuxième passage à l\'éponge 30 min après.'},
+{t:'Nettoyage final',d:'Après séchage complet des joints (24h), nettoyer le voile de ciment avec un produit adapté ou du vinaigre blanc dilué. Poser les plinthes ou profils de finition.',tip:'Le voile de ciment est plus facile à enlever dans les 48h. Au-delà il faudra un produit acide.'},
+].filter(Boolean)
+};
+}},
+
+{id:'placo',icon:'🧱',name:'Pose de placo',desc:'Murs et cloisons en plaques de plâtre',
+questions:[
+{id:'type',label:'Type de pose',type:'choice',options:['Cloison (nouvelle paroi)','Doublage mur existant','Plafond']},
+{id:'surface',label:'Surface à couvrir (m²)',type:'number',placeholder:'Ex : 25'},
+{id:'isolation',label:'Avec isolation ?',type:'choice',options:['Oui, laine de verre/roche','Oui, polystyrène (doublage collé)','Non, sans isolation']},
+{id:'humid',label:'Pièce humide ?',type:'choice',options:['Non','Oui (salle de bain, cuisine)']},
+{id:'level',label:'Ton niveau',type:'choice',options:['Débutant','Intermédiaire','Expérimenté']},
+],
+generate:(a)=>{
+const s=parseFloat(a.surface)||25;const isCloison=a.type==='Cloison (nouvelle paroi)';
+const isPlafond=a.type==='Plafond';const isHumid=a.humid==='Oui (salle de bain, cuisine)';
+const hasIso=!a.isolation.startsWith('Non');const plaques=Math.ceil(s/3*1.1);
+return{
+tools:['Mètre ruban','Crayon','Niveau à bulle','Fil à plomb','Niveau laser (très recommandé)',
+'Visseuse','Cisaille à tôle ou grignoteuse','Cutter','Règle aluminium','Scie cloche',
+'Couteau à enduire (8cm + 20cm)','Bac à enduit','Ponceuse','Escabeau',
+isPlafond?'Lève-plaque (location possible)':null,'Perceuse à percussion','Chevilles adaptées'].filter(Boolean),
+materials:[
+{n:isHumid?'Plaques hydrofuges (BA13 H1)':'Plaques BA13 standard',q:`${plaques} plaques (250×120cm)`,note:'~3m²/plaque, marge 10%'},
+isCloison?{n:'Rails R48',q:`${Math.ceil(Math.sqrt(s)*2)} ml`,note:'Sol + plafond'}:null,
+isCloison?{n:'Montants M48',q:`${Math.ceil(s/0.6)} unités`,note:'Tous les 60cm'}:null,
+!isCloison?{n:'Fourrures F530',q:`${Math.ceil(s/0.6)} unités`,note:'Tous les 60cm'}:null,
+!isCloison?{n:'Suspentes (plafond) ou équerres',q:`${Math.ceil(s/1.5)} unités`,note:'Tous les 1.2m'}:null,
+{n:'Vis à placo (25mm)',q:`${Math.ceil(s*15)} vis`,note:'~15 vis/m²'},
+hasIso?{n:a.isolation.includes('laine')?'Laine de verre/roche':'Polystyrène',q:`${Math.ceil(s)} m²`,note:'Épaisseur selon besoin (75-120mm)'}:null,
+{n:'Bande à joint papier',q:`${Math.ceil(s*2)} ml`,note:'Pour toutes les jonctions'},
+{n:'Enduit à joint (poudre)',q:`${Math.ceil(s*0.5)} kg`,note:'Ou enduit prêt à l\'emploi'},
+{n:'Enduit de finition',q:`${Math.ceil(s*0.3)} kg`,note:'Pour la dernière passe'},
+].filter(Boolean),
+steps:[
+{t:'Tracer l\'implantation',d:isCloison?'Reporter au sol l\'emplacement de la cloison. Utiliser le niveau laser pour reporter au plafond et sur les murs latéraux. Vérifier l\'équerrage.':'Repérer les points de fixation des rails/fourrures. Tracer les axes tous les 60cm au niveau laser.',tip:'Le laser est quasi indispensable pour un résultat droit. En location ~20€/jour.'},
+{t:'Poser les rails',d:isCloison?'Coller la bande résiliente sous le rail sol. Fixer le rail au sol et au plafond avec des chevilles tous les 60cm. Percer, cheviller, visser.':'Fixer les rails périphériques au mur avec bande résiliente. Chevilles tous les 60cm.',tip:'La bande résiliente est importante pour l\'isolation phonique. Ne pas l\'oublier.'},
+{t:isCloison?'Poser les montants':'Poser fourrures/suspentes',d:isCloison?'Emboîter les montants dans les rails, tous les 60cm d\'axe en axe. Les montants doivent être 1cm plus courts que la hauteur. Les clipser ou visser aux rails.':'Fixer les suspentes au mur/plafond tous les 1.2m. Clipser les fourrures sur les suspentes. Régler la planéité avec le niveau.',tip:'60cm d\'axe en axe = les bords de plaques tombent toujours sur un montant.'},
+hasIso?{t:'Poser l\'isolation',d:'Insérer les panneaux de laine entre les montants/fourrures. La laine doit être bien calée, sans vide d\'air. Couper au cutter pour les ajustements.',tip:'Porte un masque et des gants pour manipuler la laine de verre. Aérer la pièce.'}:null,
+{t:'Découper les plaques',d:'Mesurer, tracer au crayon. Entailler au cutter sur la face cartonnée, casser net, couper le carton arrière. Pour les prises/interrupteurs : tracer et découper à la scie cloche.',tip:'Toujours couper côté face (blanc). La cassure sera nette. Pour les découpes en L, scie égoïne.'},
+{t:'Visser les plaques',d:'Présenter la plaque contre l\'ossature'+(isPlafond?', utiliser le lève-plaque':'')+'. Visser tous les 30cm sur chaque montant/fourrure. Les vis doivent affleurer sans traverser le carton. Laisser 1cm de jeu en pied de plaque (caler avec une chute).',tip:'La vis doit s\'enfoncer de 1mm dans le placo sans crever le carton. Règle ta visseuse avec un embout à butée.'},
+{t:'Traiter les joints',d:'Appliquer une couche d\'enduit dans le joint entre les plaques. Poser la bande à joint papier, lisser avec le couteau. Laisser sécher. Deuxième couche d\'enduit plus large (couteau 20cm). Séchage. Troisième couche de finition si nécessaire.',tip:'C\'est l\'étape la plus longue. 3 passes minimum, 12h de séchage entre chaque. Pas de raccourci.'},
+{t:'Poncer et finir',d:'Poncer légèrement les joints à l\'abrasif fin (grain 120). Aspirer la poussière. Appliquer une sous-couche d\'impression avant peinture.',tip:'Porte un masque FFP2 pour le ponçage. La poussière de plâtre est très fine et irritante.'},
+].filter(Boolean)
+};
+}},
+
+{id:'peinture',icon:'🎨',name:'Peinture',desc:'Murs, plafonds, boiseries',
+questions:[
+{id:'zone',label:'Que peindre ?',type:'choice',options:['Murs','Plafond','Murs + Plafond','Boiseries / Portes']},
+{id:'surface',label:'Surface à peindre (m²)',type:'number',placeholder:'Ex : 40'},
+{id:'etat',label:'État du support',type:'choice',options:['Neuf (placo, enduit frais)','Bon état (rafraîchir)','Abîmé (trous, fissures)','Ancienne tapisserie à recouvrir']},
+{id:'type_peinture',label:'Type de peinture',type:'choice',options:['Acrylique (à l\'eau)','Glycéro (à l\'huile)']},
+{id:'finition',label:'Finition souhaitée',type:'choice',options:['Mat','Satin','Brillant']},
+],
+generate:(a)=>{
+const s=parseFloat(a.surface)||40;const isPlafond=a.zone==='Plafond'||a.zone==='Murs + Plafond';
+const isBois=a.zone==='Boiseries / Portes';const isAbime=a.etat==='Abîmé (trous, fissures)';
+const isTapisserie=a.etat==='Ancienne tapisserie à recouvrir';const isNeuf=a.etat.startsWith('Neuf');
+const litres=Math.ceil(s/10)*2;
+return{
+tools:['Rouleau '+(isPlafond?'anti-gouttes poils longs':'poils moyens'),'Rouleau patte de lapin (angles)',
+'Pinceau à rechampir (50mm)','Bac à peinture','Grille d\'essorage','Ruban de masquage',
+'Bâche de protection','Escabeau',isBois?'Pinceau plat 40mm':null,
+isBois?'Papier de verre fin (grain 180)':null,
+isAbime?'Couteau à enduire (10cm + 20cm)':null,
+isAbime?'Papier de verre (grain 120)':null,
+isTapisserie?'Décolleuse à vapeur':null,
+isTapisserie?'Spatule de décollage':null,
+'Mélangeur','Seau'].filter(Boolean),
+materials:[
+{n:`Peinture ${a.finition} ${a.type_peinture}`,q:`${litres} L (2 couches)`,note:'Rendement ~10m²/L par couche'},
+isNeuf?{n:'Sous-couche / primaire',q:`${Math.ceil(s/12)} L`,note:'Obligatoire sur support neuf, 1 couche'}:null,
+isAbime?{n:'Enduit de rebouchage',q:'1 pot (1-2kg)',note:'Pour trous et fissures'}:null,
+isAbime?{n:'Enduit de lissage',q:`${Math.ceil(s*0.3)} kg`,note:'Pour uniformiser le support'}:null,
+isTapisserie?{n:'Produit décolleur',q:'1 bidon',note:'Ou décolleuse vapeur en location'}:null,
+{n:'Ruban de masquage',q:'3 à 5 rouleaux',note:'Pour protéger contours, prises, plinthes'},
+{n:'Bâches de protection',q:'2 à 4',note:'Sol + meubles'},
+].filter(Boolean),
+steps:[
+{t:'Protéger la pièce',d:'Déplacer ou recouvrir les meubles. Poser les bâches au sol. Démonter les caches de prises et interrupteurs. Poser le ruban de masquage sur les contours (plinthes, encadrements, plafond).',tip:'Le ruban de masquage se retire pendant que la dernière couche est encore fraîche pour un bord net.'},
+isTapisserie?{t:'Décoller l\'ancienne tapisserie',d:'Griffer le papier, appliquer le produit décolleur ou la vapeur. Attendre 10 min. Décoller à la spatule. Laver le mur à l\'éponge pour retirer les résidus de colle.',tip:'La décolleuse vapeur se loue ~15€/jour et fait gagner beaucoup de temps.'}:null,
+isAbime?{t:'Reboucher et lisser',d:'Reboucher les trous et fissures à l\'enduit. Laisser sécher. Poncer. Si mur très irrégulier : appliquer un enduit de lissage sur toute la surface au couteau de 20cm. Séchage 12h. Poncer au grain 120.',tip:'Plusieurs passes fines valent mieux qu\'une passe épaisse qui va fissurer.'}:null,
+{t:'Poncer et dépoussiérer',d:'Poncer légèrement tout le support au grain 120-150 pour créer une accroche. Dépoussiérer soigneusement à l\'aspirateur puis au chiffon humide.',tip:'Cette étape fait toute la différence sur l\'adhérence. Ne la saute pas.'},
+isNeuf?{t:'Appliquer la sous-couche',d:'Bien mélanger. Commencer par les angles au pinceau à rechampir. Puis remplir au rouleau en croisant les passes (vertical puis horizontal). Laisser sécher selon indication du pot.',tip:'La sous-couche uniformise l\'absorption du support. Sans elle, les zones plus poreuses se verront.'}:null,
+{t:'Première couche de peinture',d:'Bien mélanger la peinture. '+
+(isPlafond?'Commencer par le plafond. Peindre en bandes parallèles à la source de lumière. ':'Commencer par les angles et les bords au pinceau à rechampir. ')+
+'Remplir au rouleau en croisant les passes. Charger le rouleau sans excès, essorer sur la grille. Travailler par zones de 1m² en lissant à chaque fois.',
+tip:isPlafond?'Ne jamais repasser sur une zone qui commence à sécher, ça fait des marques.':'Peins du haut vers le bas, toujours dans le frais (bord mouillé sur bord mouillé).'},
+{t:'Deuxième couche',d:'Attendre le séchage complet (2-4h acrylique, 12-24h glycéro). Égrener légèrement si petits défauts. Appliquer la deuxième couche de la même manière. Retirer le ruban de masquage pendant que la peinture est encore fraîche.',tip:'La deuxième couche donne l\'opacité et l\'uniformité. Si le résultat n\'est pas satisfaisant, une 3e couche est possible.'},
+{t:'Finitions et nettoyage',d:'Remonter les caches de prises. Retirer les bâches. Nettoyer les outils à l\'eau (acrylique) ou au white-spirit (glycéro). Aérer la pièce.',tip:'Garde un peu de peinture pour les retouches futures. Note la référence couleur quelque part.'},
+].filter(Boolean)
+};
+}},
+
+{id:'isolation',icon:'🧊',name:'Isolation garage',desc:'Murs, plafond et porte de garage',
+questions:[
+{id:'zones',label:'Zones à isoler',type:'choice',options:['Murs','Plafond','Murs + Plafond','Murs + Plafond + Porte']},
+{id:'surface',label:'Surface totale à isoler (m²)',type:'number',placeholder:'Ex : 50'},
+{id:'usage',label:'Usage du garage après travaux',type:'choice',options:['Garage simple (juste isoler du froid)','Atelier / Buanderie','Pièce à vivre (conversion)']},
+{id:'materiau',label:'Matériau d\'isolation',type:'choice',options:['Laine de verre','Laine de roche','Polystyrène extrudé','Polyuréthane (panneaux)']},
+{id:'finition',label:'Finition souhaitée',type:'choice',options:['Placo (enduit + peinture)','OSB / Lambris','Laissé brut (juste isolation)']},
+],
+generate:(a)=>{
+const s=parseFloat(a.surface)||50;const isPiece=a.usage==='Pièce à vivre (conversion)';
+const hasPlaco=a.finition==='Placo (enduit + peinture)';const isLaine=a.materiau.startsWith('Laine');
+const ep=isPiece?120:80;
+return{
+tools:['Mètre ruban','Crayon','Niveau laser','Visseuse','Perceuse à percussion',
+'Cisaille à tôle','Cutter','Scie égoïne',isLaine?'Couteau à laine':null,
+hasPlaco?'Couteau à enduire (8cm + 20cm)':null,'Agrafeuse murale','Escabeau',
+'Masque FFP2','Gants','Lunettes de protection'].filter(Boolean),
+materials:[
+{n:a.materiau+` (ép. ${ep}mm)`,q:`${Math.ceil(s*1.05)} m²`,note:'Marge 5%'},
+isLaine?{n:'Pare-vapeur / membrane',q:`${Math.ceil(s*1.1)} m²`,note:'Obligatoire côté chaud avec laine minérale'}:null,
+{n:'Rails R48',q:`${Math.ceil(Math.sqrt(s)*2)} ml`,note:'Sol et plafond (si ossature)'},
+{n:'Montants M48 ou fourrures',q:`${Math.ceil(s/0.6)} unités`,note:'Tous les 60cm'},
+{n:'Suspentes (plafond)',q:`${Math.ceil((s/2)/1.2)} unités`,note:'Si isolation plafond, tous les 1.2m'},
+hasPlaco?{n:'Plaques BA13',q:`${Math.ceil(s/3*1.1)} plaques`,note:'Hydrofuge recommandé en garage'}:null,
+hasPlaco?{n:'Vis à placo 35mm',q:`${Math.ceil(s*15)} vis`,note:'35mm car isolant derrière'}:null,
+hasPlaco?{n:'Bande à joint + enduit',q:`${Math.ceil(s*0.5)} kg enduit`,note:'Pour joints entre plaques'}:null,
+{n:'Chevilles à frapper',q:'2 boîtes',note:'Pour fixation rails au sol/mur'},
+a.zones.includes('Porte')?{n:'Kit isolation porte de garage',q:'1 kit',note:'Panneaux réflecteurs ou mousse polyuréthane'}:null,
+].filter(Boolean),
+steps:[
+{t:'Diagnostic et préparation',d:'Vérifier l\'état des murs (humidité, fissures). Traiter les infiltrations avant d\'isoler. Nettoyer les surfaces. Repérer les gaines électriques et tuyaux.',
+tip:'Ne JAMAIS isoler un mur humide sans traiter la cause. L\'humidité serait piégée et aggraverait les dégâts.'},
+{t:'Tracer l\'ossature',d:'Reporter au laser les axes des rails (sol + plafond pour les murs, murs périphériques pour le plafond). Montants tous les 60cm d\'axe en axe.',tip:'Prévoir l\'épaisseur totale (isolant + placo) pour ne pas gêner l\'ouverture de la porte de garage.'},
+{t:'Poser les rails et montants',d:'Fixer les rails au sol et au plafond avec chevilles à frapper tous les 60cm. Coller une bande résiliente sous les rails. Emboîter les montants dans les rails tous les 60cm.',tip:'Pour le plafond : fixer les suspentes au plafond existant, puis clipser les fourrures.'},
+{t:'Poser l\'isolant',d:isLaine?
+'Couper la laine aux dimensions entre montants (largeur + 1cm pour que ça se cale). Insérer sans comprimer. Bien remplir les angles et pourtours.':
+'Découper les panneaux au cutter. Coller ou visser entre les montants. Combler les interstices à la mousse PU expansive.',
+tip:isLaine?'La laine ne doit jamais être comprimée : c\'est l\'air emprisonné qui isole, pas la matière.':'Scotcher les jonctions entre panneaux avec un adhésif aluminium pour supprimer les ponts thermiques.'},
+isLaine?{t:'Poser le pare-vapeur',d:'Agrafer la membrane pare-vapeur sur les montants, côté intérieur (côté chaud). Les lés se chevauchent de 10cm et sont scotchés avec un adhésif adapté. Faire remonter sur les murs adjacents.',tip:'Le pare-vapeur empêche la condensation dans l\'isolant. Soigner l\'étanchéité à l\'air : chaque trou = pont thermique.'}:null,
+hasPlaco?{t:'Visser les plaques de placo',d:'Visser les plaques BA13 sur l\'ossature (vis tous les 30cm). Laisser 1cm de jeu en pied. Découper les passages de gaines et prises.',tip:'En garage, utiliser du BA13 hydrofuge (vert) pour résister à l\'humidité.'}:null,
+hasPlaco?{t:'Traiter les joints',d:'Enduire + bande à joint sur toutes les jonctions. 3 passes avec séchage. Poncer.',tip:'Même méthode que pour le placo classique. Patience sur les joints.'}:null,
+a.zones.includes('Porte')?{t:'Isoler la porte de garage',d:'Nettoyer l\'intérieur de la porte. Coller les panneaux isolants réflecteurs ou mousse sur chaque panneau de la porte. Découper proprement aux dimensions. Renforcer avec de l\'adhésif aluminium.',tip:'Attention au poids ajouté : vérifier que le mécanisme d\'ouverture supporte le surplus. Ajuster les ressorts si nécessaire.'}:null,
+{t:'Finitions',d:'Poser les plinthes, encadrements, grilles de ventilation (obligatoire : entrée d\'air basse + sortie haute). Peindre si placo. Vérifier l\'étanchéité globale.',tip:'La ventilation est OBLIGATOIRE, surtout si conversion en pièce à vivre. 2 grilles minimum (basse + haute) pour renouveler l\'air.'},
+].filter(Boolean)
+};
+}},
+];
+
+// ── STATE ──
+let ST={data:null,screen:'home',taskId:null,answers:{},tab:'steps',checkedTools:[],checkedMats:[],checkedSteps:[]};
+
+function load(){try{const d=localStorage.getItem(K);return d?JSON.parse(d):null;}catch{return null;}}
+function save(){try{localStorage.setItem(K,JSON.stringify({projects:ST.data?.projects||[]}));}catch{}}
+function h(t,a,...c){const e=document.createElement(t);if(a)Object.entries(a).forEach(([k,v])=>{if(k.startsWith('on'))e[k]=v;else if(k==='html')e.innerHTML=v;else if(k==='disabled'){if(v)e.setAttribute('disabled','');}else if(k==='checked'){e.checked=!!v;}else e.setAttribute(k,v);});c.flat(9).forEach(x=>{if(x!=null)e.append(typeof x==='string'?document.createTextNode(x):x);});return e;}
+
+// ── HOME ──
+function renderHome(){
+const root=document.getElementById('root');root.innerHTML='';
+root.append(
+h('div',{class:'hd'},h('h1',null,'RénoGuide'),h('p',{class:'hd-s'},'Ton assistant rénovation pas à pas')),
+h('div',{class:'ct'},
+h('h2',{style:'font-size:18px;font-weight:700;margin-bottom:4px'},'Quel chantier ?'),
+h('p',{style:'color:#6b7280;font-size:14px;margin-bottom:16px'},'Choisis ton projet, réponds à quelques questions, et on te guide de A à Z.'),
+...TASKS.map(t=>
+h('button',{class:'task-btn',onclick:()=>{ST.taskId=t.id;ST.answers={};ST.screen='questions';ST.checkedTools=[];ST.checkedMats=[];ST.checkedSteps=[];render();}},
+h('div',{class:'task-icon'},t.icon),
+h('div',null,h('div',{class:'task-name'},t.name),h('div',{class:'task-desc'},t.desc))
+))
+));
+}
+
+// ── QUESTIONS ──
+function renderQuestions(){
+const task=TASKS.find(t=>t.id===ST.taskId);
+const root=document.getElementById('root');root.innerHTML='';
+root.append(
+h('div',{class:'hd'},h('h1',null,`${task.icon} ${task.name}`),h('p',{class:'hd-s'},'Quelques questions pour personnaliser ton guide')),
+h('div',{class:'ct'},
+h('button',{class:'back-btn',onclick:()=>{ST.screen='home';render();}},'← Retour'),
+...task.questions.map(q=>
+h('div',{class:'cd'},
+h('label',{class:'lb'},q.label),
+q.type==='choice'?
+h('div',{class:'chips'},
+...q.options.map(o=>h('button',{class:'chip'+(ST.answers[q.id]===o?' on':''),onclick:()=>{ST.answers[q.id]=o;render();}},o))
+):
+h('input',{class:'fi',type:'number',inputmode:'decimal',placeholder:q.placeholder,value:ST.answers[q.id]||'',oninput:e=>{ST.answers[q.id]=e.target.value;}})
+)
+),
+h('button',{class:'btn',disabled:!task.questions.every(q=>ST.answers[q.id]),onclick:()=>{
+ST.result=task.generate(ST.answers);ST.screen='result';ST.tab='steps';render();
+}},'Générer mon guide')
+));
+}
+
+// ── RESULT ──
+function renderResult(){
+const task=TASKS.find(t=>t.id===ST.taskId);
+const r=ST.result;
+const root=document.getElementById('root');root.innerHTML='';
+
+root.append(h('div',{class:'hd'},
+h('div',{style:'display:flex;justify-content:space-between;align-items:flex-start'},
+h('div',null,h('h1',null,`${task.icon} ${task.name}`),
+h('p',{class:'hd-s'},Object.values(ST.answers).filter(v=>isNaN(v)).slice(0,3).join(' · '))),
+h('button',{class:'reset',onclick:()=>{ST.screen='home';render();}},'↺')
+)));
+
+const ct=h('div',{class:'ct'});
+
+ct.append(h('div',{class:'tab-row'},
+h('button',{class:'tab-btn'+(ST.tab==='steps'?' on':''),onclick:()=>{ST.tab='steps';render();}},'📋 Étapes'),
+h('button',{class:'tab-btn'+(ST.tab==='tools'?' on':''),onclick:()=>{ST.tab='tools';render();}},'🔧 Outils'),
+h('button',{class:'tab-btn'+(ST.tab==='materials'?' on':''),onclick:()=>{ST.tab='materials';render();}},'🛒 Courses')
+));
+
+if(ST.tab==='steps'){
+const total=r.steps.length;
+const done=ST.checkedSteps.length;
+ct.append(h('div',{class:'info'},`Progression : ${done}/${total} étapes terminées`));
+
+r.steps.forEach((s,i)=>{
+const isDone=ST.checkedSteps.includes(i);
+ct.append(h('div',{class:'cd',style:isDone?'opacity:.5':''},
+h('div',{style:'display:flex;gap:12px;align-items:flex-start'},
+h('div',{class:'step-num'+(isDone?' done':'')},isDone?'✓':String(i+1)),
+h('div',{style:'flex:1'},
+h('div',{class:'step-title'},s.t),
+h('div',{class:'step-detail'},s.d),
+s.tip?h('div',{class:'step-tip'},'💡 '+s.tip):null,
+h('button',{style:'margin-top:8px;background:none;border:1px solid #e5e5e0;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;color:'+(isDone?'#059669':'#6b7280'),
+onclick:()=>{if(isDone)ST.checkedSteps=ST.checkedSteps.filter(x=>x!==i);else ST.checkedSteps.push(i);render();}},
+isDone?'✓ Terminée':'Marquer comme fait')
+))
+));
+});
+}
+
+if(ST.tab==='tools'){
+const done=ST.checkedTools.length;
+ct.append(h('div',{class:'info'},`${done}/${r.tools.length} outils prêts`));
+const card=h('div',{class:'cd'});
+r.tools.forEach((t,i)=>{
+const isDone=ST.checkedTools.includes(i);
+card.append(h('div',{class:'tool-item',style:isDone?'opacity:.5;text-decoration:line-through':''},
+h('div',{style:'display:flex;align-items:center;gap:10px;flex:1'},
+h('input',{type:'checkbox',class:'cb',checked:isDone,onchange:()=>{
+if(isDone)ST.checkedTools=ST.checkedTools.filter(x=>x!==i);else ST.checkedTools.push(i);render();
+}}),
+h('span',null,t)
+)
+));
+});
+ct.append(card);
+}
+
+if(ST.tab==='materials'){
+const done=ST.checkedMats.length;
+ct.append(h('div',{class:'info'},`${done}/${r.materials.length} articles achetés`));
+const card=h('div',{class:'cd'});
+r.materials.forEach((m,i)=>{
+const isDone=ST.checkedMats.includes(i);
+card.append(h('div',{class:'mat-item',style:isDone?'opacity:.5;text-decoration:line-through':''},
+h('div',{style:'display:flex;align-items:center;gap:10px;flex:1'},
+h('input',{type:'checkbox',class:'cb',checked:isDone,onchange:()=>{
+if(isDone)ST.checkedMats=ST.checkedMats.filter(x=>x!==i);else ST.checkedMats.push(i);render();
+}}),
+h('div',null,
+h('div',{style:'font-weight:600'},m.n),
+h('div',{style:'font-size:12px;color:#6b7280'},m.note||'')
+)
+),
+h('span',{class:'mat-qty'},m.q)
+));
+});
+ct.append(card);
+}
+
+root.append(ct);
+}
+
+function render(){
+if(ST.screen==='home')renderHome();
+else if(ST.screen==='questions')renderQuestions();
+else renderResult();
+}
+
+render();
+</script>
+</body>
+</html>
